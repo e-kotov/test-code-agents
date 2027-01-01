@@ -4,7 +4,7 @@ FROM rocker/r-ver:latest
 ENV DEBIAN_FRONTEND=noninteractive
 ENV NCPUS=-1
 ENV PIP_BREAK_SYSTEM_PACKAGES=1
-ENV RENV_CONFIG_REPOS_OVERRIDE="https://p3m.dev/cran/__linux__/noble/latest"
+ENV RENV_CONFIG_REPOS_OVERRIDE="https://p3m.dev/cran/__linux__/resolute/latest"
 
 
 # 1. Create a non-root user (vscode) early and install essential tools including sudo
@@ -48,7 +48,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libglu1-mesa-dev \
     libgsl-dev \
     libharfbuzz-dev \
-    libhdf4-alt-dev \
+    libhdf4-dev \
     libhdf5-dev \
     libicu-dev \
     libjpeg-dev \
@@ -124,7 +124,7 @@ ENV NVM_DIR="/home/$USERNAME/.nvm"
 RUN echo "alias nca-nvidia='NCA_PROVIDER=openai OPENAI_BASE_URL=\${NCA_PROVIDER_OPENAI_BASE_URL} NCA_MODEL=\${NCA_PROVIDER_OPENAI_MODEL} nca'" >> /home/$USERNAME/.bashrc
 
 # Ensure all tools are in the PATH for the user session
-ENV PATH="/home/$USERNAME/.local/bin:/home/$USERNAME/miniforge3/bin:/home/$USERNAME/.pixi/bin:/home/$USERNAME/.cargo/bin:$NVM_DIR/versions/node/v24.15.0/bin:${PATH}"
+ENV PATH="/home/$USERNAME/.local/bin:/home/$USERNAME/miniforge3/bin:/home/$USERNAME/.pixi/bin:/home/$USERNAME/.cargo/bin:$NVM_DIR/versions/node/default/bin:${PATH}"
 
 # Install all CLI tools in a single layer to minimize metadata and clean caches
 RUN curl -fsSL -o /tmp/miniforge.sh https://github.com/conda-forge/miniforge/releases/latest/download/Miniforge3-$(uname)-$(uname -m).sh && \
@@ -136,7 +136,8 @@ RUN curl -fsSL -o /tmp/miniforge.sh https://github.com/conda-forge/miniforge/rel
     curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.4/install.sh | bash && \
     . $NVM_DIR/nvm.sh && \
     nvm install 24 && \
-    nvm use 24 && \
+    nvm alias default 24 && \
+    ln -s $(nvm which 24 | sed 's/\/bin\/node//') $NVM_DIR/versions/node/default && \
     nvm cache clear && \
     npm install -g \
         opencode-ai \
@@ -156,8 +157,8 @@ RUN curl -fsSL -o /tmp/miniforge.sh https://github.com/conda-forge/miniforge/rel
     curl -fsSL https://pixi.sh/install.sh | bash && \
     # Install arf console to user's home directory
     curl --proto '=https' --tlsv1.2 -LsSf https://github.com/eitsupi/arf/releases/latest/download/arf-console-installer.sh | CARGO_HOME=/home/$USERNAME/.cargo sh && \
-    # Install aider
-    uv tool install aider-chat --python python3 && \
+    # Install aider (it does not support Python 3.13 or newer)
+    uv tool install aider-chat --python 3.12 && \
     # Cleanup user caches and unnecessary files
     rm -rf /home/$USERNAME/.cache/uv /home/$USERNAME/.cache/pip /home/$USERNAME/.npm/_cacache $NVM_DIR/.cache $NVM_DIR/src $NVM_DIR/test
 
